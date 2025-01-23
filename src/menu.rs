@@ -16,47 +16,40 @@
    para o próprio programa.
 */
 
-
-// biblioteca externa:
+// Biblioteca externa:
 extern crate utilitarios;
-use utilitarios::{tabelas::{Coluna, Tabela}, lanca_prompt, legivel::tempo};
+use utilitarios::{
+   tabelas::{Coluna, Tabela}, lanca_prompt, 
+   legivel::{valor_legivel, tempo}
+};
 // Biblioteca do Rust:
 use std::fs::read_to_string;
 use std::time::Duration;
-use std::process::{Child, Command};
-use std::env::args;
-
+use std::process::{Command};
 // Meus módulos:
 use super::banco::*;
 #[doc(inline)]
-use super::motor::{ 
-   busca_continua, busca_continua_temporizada, filtra_intervalo, 
-   divide_intervalo, gera_processo, simultaneadade, Primos
-};
-use super::{Dados, A_BUSCAR};
-use crate::computa_caminho;
+use super::motor::{ busca_continua, busca_continua_temporizada };
+use crate::{computa_caminho, motor::{Dados, A_BUSCAR}};
 // Extensão do módulo.
 mod tipo;
-pub use tipo::{Argumentos, Funcao, transforma};
-mod stream_serializado;
-pub use stream_serializado::{despeja_bytes, colhe_resultado};
+pub use tipo::*;
 
 
-/**
- Menu para gerenciar os argumentos passados e, baseado neles, chamar as 
- ferramentas certas na execução. 
-*/
-pub fn menu(argumento:Argumentos, pula_confirmacao:bool) {
-   // baseado no tipo de argumento obtido...
+/** Menu para gerenciar os argumentos passados e, baseado neles, chamar as 
+ ferramentas certas na execução. */
+pub fn menu(argumento:Argumentos, pula_confirmacao:bool) 
+{
    match argumento {
-      // informação de ajuda:
       Argumentos::Ajuda => {
          let caminho = dbg!(computa_caminho("data/ajuda.txt"));
          let conteudo = read_to_string(caminho);
          println!("{}", conteudo.unwrap()); 
+
       } Argumentos::Infomarcao => 
          // mostra informações gerais do programa.
          { info_bd_binario(); },
+
       Argumentos::Procura => {
          // varre por uma quantia de primos.
          // obtem-se o número onde parou a última varredura.
@@ -65,6 +58,7 @@ pub fn menu(argumento:Argumentos, pula_confirmacao:bool) {
          let dados = busca_continua(ultimo, A_BUSCAR);
          // guarda tais dados no banco de dados.
          salvar_varredura(dados, salva_no_bd);
+
       } Argumentos::ProcuraTempo(t) => { 
          // varre por primos dado um determinado tempo.
          let t: u64 = t as u64;
@@ -85,6 +79,7 @@ pub fn menu(argumento:Argumentos, pula_confirmacao:bool) {
          }
          else 
             { salvar_varredura(dados, salva_no_bd); }
+
       } Argumentos::ProcuraQtd(q) => {
          println!("sua quantia demandada: {} primos",q);
          // último número verificado.
@@ -98,6 +93,7 @@ pub fn menu(argumento:Argumentos, pula_confirmacao:bool) {
          }
          else 
             { salvar_varredura(dados, salva_no_bd); }
+
       } Argumentos::Backup => {
          println!(
             concat!(
@@ -107,8 +103,7 @@ pub fn menu(argumento:Argumentos, pula_confirmacao:bool) {
          );
          // antes de começar faz a cópia do antigo.
          realiza_backup_bd(); 
-      } Argumentos::Privado(tipo) => 
-         { forques_demanados(tipo); }
+      }
    }
 }
 
@@ -158,7 +153,6 @@ fn informacao_da_varredura(dados:&Dados) {
 }
 
 pub fn info_bd_binario() {
-   //let unv = ultimo_numero_computado().unwrap();
    let primos_encontrados = coleta_todos_primos().unwrap();
    let qtd_primos:u64 = primos_encontrados.len() as u64;
    println!(
@@ -200,9 +194,6 @@ pub fn info_bd_binario() {
    println!("{}", tabela);
 }
 
-use utilitarios::legivel::{valor_legivel};
-
-// notificação de termino da mineração.
 fn envia_notificao(dados:&Dados) {
    let mensagem:String = format!(
       "Achou {} primos, e o último número verificado foi {}",
@@ -216,99 +207,3 @@ fn envia_notificao(dados:&Dados) {
    .unwrap();
 }
 
-use crate::banco::deleta_caminho;
-use std::str::FromStr;
-use std::path::Path;
-use super::motor::{varre};
-/* Trazendo para cá, já que, um aninhamento naquele nível fica muito 
- * confuso para se mexer. Aqui cuida de chamadas privadas, um modo de dá 
- * 'fork' no programa para funções internas do programa. Os comandos que 
- * tal aceita estão abaixo, e claro, tal lista será atualizada no futuro: 
- *
- *    varre <a..=b(intervalo)>
- *    ignção a..=b(intervalo)
- *    inverte-última-inserção
- */
-fn forques_demanados(tipo: Funcao) {
-   const QTD_THREADS: usize = 10;
-   // total de forks à "chocar".
-   //const QTD_SP: usize = 4;
-   let qtd_sp = num_cpus::get();
-   // pulando nome do programa...
-   let mut argumentos = args().skip(1);
-
-   match tipo {
-      Funcao::Chamada => {
-         let a = filtra_intervalo(argumentos);
-         let mut geral = divide_intervalo(a, qtd_sp);
-         let mut forques: Vec<Child>;
-         forques = Vec::with_capacity(2 * qtd_sp);
-         for (o, i) in geral.drain(..).enumerate() {
-            println!("{}º. {:#?}", (o+1), i);
-            let processo = gera_processo(i).unwrap(); 
-            forques.push(processo); 
-         }
-         let mut resultados = Primos::with_capacity(30_000);
-         for sp in forques.iter_mut() { 
-            let r = colhe_resultado(sp);
-            resultados.extend(r); 
-         }
-         println!(
-            "primos encontrados: {}", 
-            resultados.len()
-         );
-      } Funcao::Processo => {
-         let i = filtra_intervalo(argumentos);
-         let dados = simultaneadade(i, QTD_THREADS);
-         /* como trecho é geralmente chamado
-          * via fork, então todo conteúdo em
-          * bytes é despejado via saída padrão.
-          */
-         despeja_bytes(dados);
-      } Funcao::Inversao => {
-         let t = ByteOrdem::LittleEndian;
-         let _t = ByteOrdem::BigEndian;
-         inverte_byte_order_de_todos_dados(t);
-      } Funcao::Deleta => {
-         // descarta.
-         std::mem::drop(argumentos.next());
-         // caminho a deletar.
-         let caminho = argumentos.next().unwrap();
-         let caminho = Path::new(caminho.as_str());
-         // tempo até que a ação seja feita.
-         let tempo = argumentos.next().unwrap();
-         let tempo = u64::from_str(tempo.as_str()).unwrap();
-         let tempo = Duration::from_secs(tempo);
-         // deletando diretório...
-         deleta_caminho(caminho.to_path_buf(), tempo);
-      } Funcao::NovaChamada => {
-         let a = filtra_intervalo(argumentos);
-         let mut geral = divide_intervalo(a, qtd_sp);
-         let mut forques: Vec<Child>;
-         forques = Vec::with_capacity(qtd_sp + 3);
-
-         for (o, i) in geral.drain(..).enumerate() {
-            println!("{}º. {:#?}", (o+1), i);
-            let processo = gera_processo(i).unwrap(); 
-            forques.push(processo); 
-         }
-
-         let mut resultados = Primos::with_capacity(30_000);
-         for sp in forques.iter_mut() { 
-            let r = colhe_resultado(sp);
-            resultados.extend(r); 
-         }
-
-         println!(
-            "primos encontrados: {}", 
-            resultados.len()
-         );
-      } Funcao::PoderTotal => {
-         let dados = varre(filtra_intervalo(argumentos));
-         /* como trecho é geralmente chamado
-          * via fork, então todo conteúdo em
-          * bytes é despejado via saída padrão.  */
-         despeja_bytes(dados);
-      }
-   };
-}

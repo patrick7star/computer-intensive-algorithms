@@ -2,20 +2,88 @@
 
 // Biblioteca padrão do Rust:
 use std::env::args;
-use std::path::PathBuf;
+use std::path::{PathBuf, Path};
 use std::env::current_exe;
+use std::convert::{AsRef};
+use utilitarios::legivel::{tempo as Tempo};
+use std::time::{Duration};
+
 
 // Minha biblioteca:
 mod motor; 
 mod banco;
 mod menu;
 
-// Define-se com quase mil número primos a buscar.
-const A_BUSCAR: u64 = 932;
-/* Definindo um novo tipo de dados para a tupla que representa a colêtanea 
- * produzida pela varredura. */
-type Dados = (Vec<u64>, u64, u64, u64);
 
+fn main() {
+   // trabalhando na entrada de terminal...
+   let mut entrada:Vec<String> = args().collect();
+   // salva automaticamente pós-termino.
+   let salvo_automatico = burla_prompt(&mut entrada);
+   /* obtem a opção e o possível argumento e 
+    * gera o melhor enum que trabalha em cima
+    * dele. */
+   let argumentos = menu::transforma(&entrada);
+
+   /* Executa o menu, dado o tipo de argumento gerado anteriormente. */
+   menu::menu(argumentos, salvo_automatico);
+   // Criação de linque no repositório de linques. 
+   match cria_um_linque_para_o_programa()
+   {
+      Ok(_) => 
+         { println!("Um linque em LINKS foi criado com sucesso."); }
+      Err(erro) => { 
+         println!("[criação do linque]\n\t{}", erro); 
+      }
+   }
+}
+
+fn cria_um_linque_para_o_programa() -> std::io::Result<()>
+{
+   // Linque criado no repositório destinado para isso.
+   if let Ok(local) = std::env::var("LINKS") 
+   { 
+      let caminho = Path::new(&local);
+      let fonte = computa_caminho("target/release/primos");
+      let destino = caminho.join("primos");
+      let valor = 3600.0 / 2.0;
+      let periodo = Duration::from_secs_f32(valor);
+
+      if cfg!(debug_assertions)
+      {
+         let fmt_src = fonte.display();
+         let fmt_dst = destino.display();
+         println!("src: '{}'\ndst: '{}'\n", fmt_src, fmt_dst);
+      }
+
+      if let Ok(metadados) = std::fs::symlink_metadata(&destino)
+      {
+         if let Ok(criacao) = metadados.created() 
+         {
+            let decorrido = criacao.elapsed();
+            let seg = decorrido.clone().unwrap().as_secs();
+
+            println!("O linque foi criado há {}", Tempo(seg, true));
+
+            if decorrido.unwrap() > periodo
+            {
+               println!("Hora de tentar excluir.");
+
+               if let Ok(_) = std::fs::remove_file(&destino) 
+                  { println!("O linque foi excluído com sucesso."); }
+            }
+         }
+      }
+      assert!(fonte.exists());
+      std::os::unix::fs::symlink(fonte, destino)
+
+   } else {
+      let tipo = std::io::ErrorKind::Unsupported;
+      let msg = "Falta o repositório de linques(LINKS) neste sistema.";
+
+      Err(std::io::Error::new(tipo, msg))
+   }   
+}
 
 // Se há um argumento para burlar prompt de confirmação.
 fn burla_prompt(args:&mut Vec<String>) -> bool {
@@ -32,28 +100,16 @@ fn burla_prompt(args:&mut Vec<String>) -> bool {
    return false;
 }
 
-fn main() {
-   // trabalhando na entrada de terminal...
-   let mut entrada:Vec<String> = args().collect();
-   // salva automaticamente pós-termino.
-   let salvo_automatico = burla_prompt(&mut entrada);
-   /* obtem a opção e o possível argumento e 
-    * gera o melhor enum que trabalha em cima
-    * dele. */
-   let argumentos = menu::transforma(&entrada);
-
-   /* executa o menu, dado o tipo de argumento
-    * gerado anteriormente. */
-   menu::menu(argumentos, salvo_automatico);
-}
-
-/* computa o caminho ao diretório
- * baseado no caminho do executável. */
-fn computa_caminho(extra: &str) -> PathBuf {
-   match current_exe() {
+/* Computa o caminho ao diretório baseado no caminho do executável. */
+fn computa_caminho<P>(extra: &P) -> PathBuf 
+  where P: AsRef<Path> + ?Sized 
+{
+   match current_exe() 
+   {
       Ok(mut path) => {
-         // indo para a parte principal do crate.
+         // Aparando até à parte principal do crate(projeto).
          path.pop(); path.pop(); path.pop();
+         // Adicionando subdiretórios extras ...
          path.push(extra);
          path
       } Err(erro) =>
