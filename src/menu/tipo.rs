@@ -5,21 +5,6 @@ use std::str::FromStr;
 use std::time::Duration;
 use std::fmt::Error;
 
-
-#[derive(Debug)]
-pub enum Funcao { 
-   /* tenta potencializar todo poder computacional
-    * disponível, usando de todas ferramentas de
-    * paralelismo disponível. */
-   Chamada, Processo, 
-   Inversao, Deleta, 
-   /* alternativa ao primeiro, usa só 
-    * subprocessos para alavancar o processamento,
-    * pois não faz diferença lança-lô através
-    * de threads juntos ao mesmo tempo. */
-   PoderTotal, NovaChamada
-}
-
 // argumentos comuns ao executar o programa.
 #[derive(Debug)]
 pub enum Argumentos {
@@ -35,47 +20,6 @@ pub enum Argumentos {
    Backup,
    // ajuda, info de como o programa funciona.
    Ajuda,
-   /* não aberto ao público apenas para 
-    * ajudar na codificação. */
-   Privado(Funcao)
-}
-
-/// tem os acrônimos simbolizando a escala de tempo.
-#[allow(dead_code)]
-fn argumento_tempo_valido(arg:&str) -> bool {
-   let arg = arg.to_ascii_uppercase();
-   let tem_acronimo = {
-      arg.contains("min") ||
-      arg.contains('h') || 
-      arg.contains("seg")
-   };
-   
-   // parte do presuposto que não.
-   let mut tem_parte_numerica = false;
-   // nenhum símbolo forasteiro.
-   let mut nao_simbolo_forasteiro = true;
-   // varre cada caractére.
-   for ch in arg.chars() {
-      if ch.is_ascii_digit() {
-         tem_parte_numerica = true;
-      }
-      // têm que ser caractére e, ser um
-      // dos específicos abaixo.
-      else if ch.is_ascii_alphanumeric() &&
-         (ch == 'm' || ch == 'i' ||
-         ch == 's' || ch == 'e' ||
-         ch == 'g' || ch == 'h' ||
-         ch == 'n') { }
-      else {
-         nao_simbolo_forasteiro = false;
-      }
-   }
-
-   // sendo as três premissas verdadeiras, então
-   // a string é válida.
-   tem_parte_numerica && 
-   nao_simbolo_forasteiro && 
-   tem_acronimo
 }
 
 /* String, que contém caractéres, porém não apenas eles, deve ter uma 
@@ -136,54 +80,38 @@ pub fn transforma(argumentos:&Vec<String>) -> Argumentos {
    if total == 1 
       { Argumentos::Ajuda } 
    else if total == 2 {
-      // para melhorar legibilidade.
       let opcao = argumentos[1].clone();
       // um argumento em terminal(apenas opção).
-      if argumentos[1] == "info" 
+      if opcao == "info" 
          { Argumentos::Infomarcao }
-      else if argumentos[1] == "procura" 
+      else if opcao == "procura" 
          { Argumentos::Procura }
-      else if argumentos[1] == "ajuda" 
+      else if opcao == "ajuda" 
          { Argumentos::Ajuda }
-      // opções privadas, inacessíveis ao usuário.
-      else if opcao == "inverte-última-inserção" 
-         { Argumentos::Privado(Funcao::Inversao) }
       // continuação das opções "públicas".
-      else if argumentos[1] == "backup"
+      else if opcao == "backup"
          { Argumentos::Backup }
       else 
          { Argumentos::Ajuda }
+
    } else if total == 3 {
-      // para melhorar legibilidade.
       let opcao = &argumentos[1];
       let arg = &argumentos[2];
       // proposições:
       let texto_de_tempo = argumento_valido(arg.as_str());
       let valor_numerico = apenas_numerica(arg.as_str());
-      // dois argumentos(opção + argumento):
+
+      // Dois argumentos(opção + argumento):
       if opcao == "tempo" && texto_de_tempo {
          let valor = argumento_em_tempo(arg.as_str()).unwrap();
          Argumentos::ProcuraTempo(valor.as_secs_f32())
       } else if opcao == "quantia" && valor_numerico {
          let valor:u64 = arg.parse().unwrap();
          Argumentos::ProcuraQtd(valor)
-      } else if opcao  == "ignição" { 
-         Argumentos::Privado(Funcao::Chamada)
-      } else if opcao == "varre" {
-         Argumentos::Privado(Funcao::Processo)
-      } else if opcao == "processa" {
-         Argumentos::Privado(Funcao::PoderTotal)
-      } else if opcao == "nova-ignição" {
-         Argumentos::Privado(Funcao::NovaChamada)
       } else 
          { Argumentos::Ajuda }
-   } else if total == 4 {
-      let opcao = &argumentos[1];
-      if opcao == "função-deleta-caminho" {
-         Argumentos::Privado(Funcao::Deleta)
-      } else 
-         { Argumentos::Ajuda }
-   }else { 
+
+   } else { 
       // três ou mais argumentos, ainda não implementado...
       println!("só um argumento permitido por vez!");
       Argumentos::Ajuda
