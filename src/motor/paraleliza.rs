@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 /* Gerador de executável que cria várias forks da função que executa
  * a busca contínua por primos dado o intervalo. Você demanda a quantia
  * necessária.
@@ -18,7 +19,6 @@ use libc::{stat as Stat};
 use crate::motor::{
    MonitorProcessamento, InfoDeProcessamento, Primos, varre, 
    divide_intervalo, Intervalo, NOME_DO_PIPE, Processo, 
-   primos_faixa_com_info, primos_faixa
 };
 
 
@@ -222,8 +222,43 @@ fn varre_em_paralelo(i: Intervalo) -> Primos
    output
 }
 
+use crate::motor::{e_primoI};
+use std::ops::{RangeInclusive};
+
+fn registra_dados_do_processamento(mut info: MonitorProcessamento, 
+  primos: &mut Vec<u64>, atual: u64, fim: u64)
+{
+  // Registrando informação do processamento ...
+  if let Some(ref mut mt) = info {
+     mt.quantia = primos.len();
+     mt.tempo = mt.cronometro.elapsed();
+     mt.cronometro = Instant::now();
+     mt.percentual = atual as f64 / fim as f64;
+  }
+}
+/** O algoritmo é igualzinho ao original, porém, ele registra algumas 
+ * informações do andar do processamento internamente. 
+ */
+pub fn primos_faixa_com_info
+  (intervalo: RangeInclusive<u64>, _info: MonitorProcessamento) -> Vec<u64> 
+{
+   let inicio = *intervalo.start();
+   let fim = *intervalo.end();
+   let mut primos = Vec::<u64>::new();
+
+    for numero in inicio..=fim {
+        if e_primoI(numero) { 
+           primos.push(numero); 
+           registra_dados_do_processamento
+             (None, &mut primos, numero, fim);
+        }
+    }
+
+    return primos;
+}
+
 pub fn varre_em_paralelo_com_info
-  (faixa: Intervalo, info: MonitorProcessamento) -> Primos 
+  (faixa: Intervalo, _info: MonitorProcessamento) -> Primos 
 {
    let ranges = divide_intervalo(faixa, 4);
    let rotine: fn(&Intervalo) -> Primos;
@@ -345,6 +380,6 @@ mod tests {
    fn processamentoRealmenteBastantesPrimos() {
       let faixa = 1..=10_000_000; 
       let mut info = InfoDeProcessamento::nova();
-      let out = varre_em_paralelo_com_info(faixa, Some(&mut info));
+      let _ = varre_em_paralelo_com_info(faixa, Some(&mut info));
    }
 }

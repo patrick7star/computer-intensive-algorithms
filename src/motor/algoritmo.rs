@@ -4,10 +4,6 @@
  mais toda uma cadeia que serão adicionados ao longo do tempo. Todos 
  devidamente testados.
 */
-use crate::motor::{Intervalo, MonitorProcessamento, Processo};
-use std::time::{Instant};
-use std::ops::{RangeInclusive};
-
 
 /**
 Retorna 'verdadeiro' ou 'falso' se o número é primo. 
@@ -105,51 +101,6 @@ pub fn e_primoI(n: u64) -> bool {
  );
  ```
 */
-#[allow(clippy::needless_return)]
-pub fn primos_faixa(inicio:u64, fim:u64) -> Vec<u64> {
-    // "lista" de primos nesta faixa de intervalo.
-    let mut primos:Vec<u64> = Vec::new();
-
-    // testando se é primo um por um...
-    for p in inicio..=fim {
-        if e_primoI(p) 
-           { primos.push(p); }
-    }
-
-    return primos;
-}
-
-fn registra_dados_do_processamento(mut info: MonitorProcessamento, 
-  primos: &mut Vec<u64>, atual: u64, fim: u64)
-{
-  // Registrando informação do processamento ...
-  if let Some(ref mut mt) = info {
-     mt.quantia = primos.len();
-     mt.tempo = mt.cronometro.elapsed();
-     mt.cronometro = Instant::now();
-     mt.percentual = atual as f64 / fim as f64;
-  }
-}
-/** O algoritmo é igualzinho ao original, porém, ele registra algumas 
- * informações do andar do processamento internamente. 
- */
-pub fn primos_faixa_com_info
-  (intervalo: RangeInclusive<u64>, info: MonitorProcessamento) -> Vec<u64> 
-{
-   let inicio = *intervalo.start();
-   let fim = *intervalo.end();
-   let mut primos = Vec::<u64>::new();
-
-    for numero in inicio..=fim {
-        if e_primoI(numero) { 
-           primos.push(numero); 
-           registra_dados_do_processamento
-             (None, &mut primos, numero, fim);
-        }
-    }
-
-    return primos;
-}
 
 #[cfg(test)]
 #[allow(non_snake_case)]
