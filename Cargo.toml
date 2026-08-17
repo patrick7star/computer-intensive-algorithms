@@ -1,0 +1,13 @@
+[package]
+name = "primos"
+version = "2.0.0"
+edition = "2018"
+
+
+[dependencies]
+utilitarios = { path = "../rust-utilitarios" }
+libc = "0.2.169"
+
+[dev-dependencies]
+libc = "0.2.169"
+num_cpus = "1.16.0"
