@@ -37,6 +37,48 @@ mod tipo;
 pub use tipo::*;
 
 
+pub fn info_bd_binario() {
+   let primos_encontrados = coleta_todos_primos().unwrap();
+   let qtd_primos:u64 = primos_encontrados.len() as u64;
+   println!(
+      "
+      \rquantidade de primos:\t{}
+      \rúltima verificação:\t{}
+      ", qtd_primos,
+      ultimo_numero_computado().unwrap() 
+   );
+
+   // primeiros primos. 
+   let inicio = Coluna::nova(
+      "inicio",
+      primos_encontrados[0..30]
+      .to_vec()
+   );
+   // primos do centro da distribuição encontrada.
+   let meio = (qtd_primos / 2) as usize;
+   let centro = Coluna::nova(
+      "meio",
+      primos_encontrados[meio-15..meio+15]
+      .to_vec()
+   );
+   // limites:
+   let f = qtd_primos as usize;
+   // últimos primos.
+   let fim = Coluna::nova(
+      "fim",
+      primos_encontrados[f-30..f]
+      .to_vec()
+   );
+   // visualização mais estruturada.
+   println!("amostra do produzido até o momento:");
+
+   let mut tabela = Tabela::nova(true);
+   tabela.adiciona(inicio);
+   tabela.adiciona(centro);
+   tabela.adiciona(fim);
+   println!("{}", tabela);
+}
+
 /** Menu para gerenciar os argumentos passados e, baseado neles, chamar as 
  ferramentas certas na execução. */
 pub fn menu(argumento:Argumentos, pula_confirmacao:bool) 
@@ -151,48 +193,6 @@ fn informacao_da_varredura(dados:&Dados) {
       rotulos[1], dados.3,
       rotulos[2], dados.1
    );
-}
-
-pub fn info_bd_binario() {
-   let primos_encontrados = coleta_todos_primos().unwrap();
-   let qtd_primos:u64 = primos_encontrados.len() as u64;
-   println!(
-      "
-      \rquantidade de primos:\t{}
-      \rúltima verificação:\t{}
-      ", qtd_primos,
-      ultimo_numero_computado().unwrap() 
-   );
-
-   // primeiros primos. 
-   let inicio = Coluna::nova(
-      "inicio",
-      primos_encontrados[0..30]
-      .to_vec()
-   );
-   // primos do centro da distribuição encontrada.
-   let meio = (qtd_primos / 2) as usize;
-   let centro = Coluna::nova(
-      "meio",
-      primos_encontrados[meio-15..meio+15]
-      .to_vec()
-   );
-   // limites:
-   let f = qtd_primos as usize;
-   // últimos primos.
-   let fim = Coluna::nova(
-      "fim",
-      primos_encontrados[f-30..f]
-      .to_vec()
-   );
-   // visualização mais estruturada.
-   println!("amostra do produzido até o momento:");
-
-   let mut tabela = Tabela::nova(true);
-   tabela.adiciona(inicio);
-   tabela.adiciona(centro);
-   tabela.adiciona(fim);
-   println!("{}", tabela);
 }
 
 fn envia_notificao(dados:&Dados) {
