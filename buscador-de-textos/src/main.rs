@@ -118,6 +118,8 @@ mod tests {
       // Biblioteca padrão(importado acima):
       Path, HashSet, PathBuf, Arguments
    };
+   fn caminho_base() -> PathBuf
+      { Path::new("../data/buscador-de-texto/test").to_path_buf() }
 
    #[test]
    fn verificacao_dos_argumentos_e_formacao_de_caminhos()
@@ -128,15 +130,14 @@ mod tests {
 
    // Somente funcionam na máquina do DEV por enquanto.
    const EXEMPLOS: [&str; 3] = [
-      "Documents/documentações/tutoriais/Makefile Tutorial By Example.html",
-      "Desktop/Harvard-and-the-Making-of-the-Unabomber-The-Atlantic.txt",
+      "Makefile Tutorial By Example.html",
+      "Harvard-and-the-Making-of-the-Unabomber-The-Atlantic.txt",
       // Dicionário da língua inglesa:
-      "Documents/códigos/english3.txt",
+      "english3.txt",
    ];
    #[test]
    fn remocao_das_strings_vazias() {
-      const BASE: &str = env!("HOMEPATH");
-      let pathname = Path::new(BASE).join(EXEMPLOS[0]);
+      let pathname = caminho_base().join(EXEMPLOS[0]);
       let motor = distribuicao_das_palavras_de_um_arquivo;
       let mut output = motor(&pathname).unwrap();
       let total = output.len();
@@ -149,8 +150,7 @@ mod tests {
 
    #[test]
    fn computando_distribuicao_para_arquivo_html() {
-      const BASE: &str = env!("HOMEPATH");
-      let pathname = Path::new(BASE).join(EXEMPLOS[0]);
+      let pathname = caminho_base().join(EXEMPLOS[0]);
       let motor = distribuicao_das_palavras_de_um_arquivo;
       let output = motor(&pathname).unwrap();
       let total = output.len();
