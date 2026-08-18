@@ -6,7 +6,6 @@ use std::path::{Path};
 use crate::decomposicao::{reparte_em_linhas, Linhas};
 use crate::progresso::{InfoProgresso};
 
-const COMPLEMENTO: &str = "Documents/códigos/english3.txt";
 // Traz para o escopo global, assim não é preciso carregar sucessivamentes 
 // tal estrutura do arquivo.
 static mut OUTPUT: Option<HashSet<String>> = None;
@@ -23,8 +22,8 @@ pub fn carrega_dicionario_anglofono()
    if let Some(dicionario) = unsafe { &OUTPUT }
       { return Ok(&dicionario); }
 
-   const BASE: &str = env!("HOMEPATH");
-   let caminho = Path::new(BASE).join(COMPLEMENTO);
+   const BASE: &'static str = env!("DICIONARIO_EN");
+   let caminho = Path::new(BASE).join("english3.txt");
    let mut arquivo = File::open(&caminho)?;
    let mut info = InfoProgresso::cria();
    let ptr = &mut info as *mut InfoProgresso;
