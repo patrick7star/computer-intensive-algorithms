@@ -5,7 +5,7 @@ use std::env::args;
 use std::path::{PathBuf, Path};
 use std::env::current_exe;
 use std::convert::{AsRef};
-use utilitarios::legivel::{tempo as Tempo};
+use utilitarios::legivel::{tempo_legivel as Tempo};
 use std::time::{Duration};
 
 

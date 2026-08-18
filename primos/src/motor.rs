@@ -1,22 +1,21 @@
-/*!
- Tem todos lógica de processamentos dos números 
- primos; se é ou não é um, buscar baseado em determinado
- tempo de processamento, ou dado uma quantia inicial
- demandada. Contém também partes para compilação de 
- informação sobre determinado estado de processamento.
-*/
+/*! Tem todos lógica de processamentos dos números primos; se é ou não é 
+ * um, buscar baseado em determinado tempo de processamento, ou dado uma 
+ * quantia inicial demandada. Contém também partes para compilação de 
+ * informação sobre determinado estado de processamento.
+ */
 
 // Biblioteca padrão do Rust.
 use std::time::{Instant, Duration};
+use utilitarios::progresso::{ProgressoComando};
 
 // Extensão do módulo:
 mod constantes;
 mod tredi;
-mod paraleliza;
+// mod paraleliza;
 mod algoritmo;
 // Subindo todas features dos submódulos para cá.
 pub use tredi::*;
-pub use paraleliza::*;
+// pub use paraleliza::*;
 pub use algoritmo::*;
 pub use constantes::*;
 
@@ -31,7 +30,7 @@ pub fn busca_continua(inicio: u64, qtd: u64) -> Dados {
     // contador de buscas realizadas.
     let mut buscas:u64 = 0;
     // barra de progresso.
-    let mut barra = PP::cria(qtd);
+    let mut barra = PP::cria(qtd as usize);
     info_progresso_ii(&mut barra, 0, inicio);
 
     // tempo decorrido durante computagem...
@@ -39,7 +38,7 @@ pub fn busca_continua(inicio: u64, qtd: u64) -> Dados {
 
     while (lista.len() as u64) < qtd {
       // adiciona os primos achados.
-      lista.extend(primos_faixa(i, f));
+      lista.extend(varre(i..=f));
 
       // barra de progresso.
       let tamanho = lista.len();
@@ -68,11 +67,11 @@ pub fn busca_continua(inicio: u64, qtd: u64) -> Dados {
 fn info_progresso_ii(barra:&mut PP, atual: usize, primo:u64) {
 /* Outro info progresso. A barra embrulhada com o primo na frente. */
    // Atualiza valor.
-   *barra += atual as u64;
+   *barra += atual;
 
    // match barra.imprime() {
    if let Some(bpp) = barra.imprime() {
-      if barra.esgotado
+      if barra.terminado()
          { println!("\r{} ({})", bpp, primo); }
       else
          { print!("\r{} ({})", bpp, primo); }
@@ -110,12 +109,12 @@ pub fn busca_continua_temporizada(inicio: u64, tempo: Duration) -> Dados
 
     // barra de progresso, é já têm um temporizador próprio.
     let segs = Duration::from_secs_f32(0.500);
-    let mut barra = PT::cria(tempo.as_secs(), segs);
+    let mut barra = PT::cria(tempo.as_secs() as usize, segs);
     info_progresso_iii(&mut barra, inicio, 0.30);
 
     loop {
       // Anexando primos encontrados ...
-      lista.extend(primos_faixa(i, f));
+      lista.extend(varre(i..=f));
 
       let n = lista.len();
       let indice = n - 1;

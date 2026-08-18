@@ -3,11 +3,8 @@ use std::{
    sync::{Mutex, Arc}, time::{Duration, Instant}
 };
 use crate::motor::
- {e_primoI, Intervalo, Primos, Intervalos, Fios, InfoDeProcessamento};
+ {e_primoI, Intervalo, Primos, Intervalos, Fios};
 
-type DadoI = Cell<InfoDeProcessamento>;
-type IdpArc = Arc<Mutex<DadoI>>;
-type IdpTerminal = Option<IdpArc>;
 
 
 pub fn varre(intervalo: Intervalo) -> Primos {
@@ -90,142 +87,7 @@ pub fn divide_intervalo(i: Intervalo, qtd: usize) -> Intervalos {
    intervalos_de(a, b, qtd as u64)
 }
 
-use crate::motor::{BUFFER_INFO, CICLO_DE_MEDIA};
-use std::mem::{transmute};
 
-fn calcula_percentual(x: usize, range: Intervalo) -> f64
-{
-   let fim = *range.end() as f64;
-   let atual = x as f64;
-
-   (atual / fim) * 100.0
-}
-
-fn realiza_registro_do_idp(atual: usize, range: Intervalo, 
-  conjunto: &Primos, objeto: &mut InfoDeProcessamento) 
-{
-/* Registra, ou também faz um breve processamento, dos itens na estrutura 
- * que registra metadados do algoritmo de processamento deste primos. */
-   let N: usize = CICLO_DE_MEDIA;
-
-   if objeto.cursor >= BUFFER_INFO
-   {
-      // Realiza copia dos valores finais, no começo das arrays.
-      for k in 0..N {
-         let i = BUFFER_INFO - N + k;
-
-         objeto.total_primos[k] = objeto.total_primos[i];
-         objeto.tempo[k] = objeto.tempo[i];
-      }
-      objeto.cursor = N;
-   }
-   let valor = extrai_thread_id(current().id());
-   let indice = valor % 4;
-   objeto.percentual[indice] = calcula_percentual(atual, range);
-   
-   objeto.total_primos[objeto.cursor] = conjunto.len();
-   objeto.tempo[objeto.cursor] = objeto.relogio.elapsed();
-
-   // Move cursor de inserção.
-   objeto.cursor += 1; 
-}
-
-fn coleta_informacao_de_idp(atual: u64, intervalo: Intervalo, set: &Primos, 
-  info: &IdpArc, cronometro: &mut Instant)
-{
-/* Dado um tempo correto, desembrulha tal estrutura dos smart-pointers, 
- * então chama a função especifica que processa os dados da estrutura
- * interna IDP. O tempo de contagem é resetado para próxima marcação. */
-   if cronometro.elapsed() > InfoDeProcessamento::LIMITE 
-   {
-      let mutex = info.deref();  // O mesmo que *info.
-      if let Ok(mut handle) = mutex.lock() {
-         let dt = handle.get_mut();
-
-         realiza_registro_do_idp
-            (atual.try_into().unwrap(), intervalo, set, dt); 
-      }
-      // Reseta a contagem ...
-      *cronometro = Instant::now();
-   }
-}
-
-fn primos_faixa_com_info(faixa: Intervalo, info: IdpArc) -> Primos {
-/* Computa todos números nesta 'faixa', se ele é primo ou não. Caso seja
- * um, então será colocado no 'conjunto' com todos primos neste intervalo,
- * este que no fim será retornado. */
-   let (a, b) = (*faixa.start(), *faixa.end());
-   let mut conjunto = Primos::new();
-   // Tempo necessário para realizar novo registro.
-   let mut cronometro = Instant::now();
-
-   for numero in a..=b {
-      if e_primoI(numero) 
-      { 
-         // Adiciona o número se ele provar ser um primo.
-         conjunto.insert(numero); 
-         // Começando a registrar dados, apenas quando achar um primo novo.
-         coleta_informacao_de_idp
-           (numero, a..=b, &conjunto, &info, &mut cronometro);
-      }
-   }
-   conjunto
-}
-
-use std::thread::{ThreadId, current};
-pub fn extrai_thread_id(thrd: ThreadId) -> usize
-{
-   let fmt = format!("{:?}", thrd);
-
-   /* Pipeline segue o seguinte: primeiro extrai todos caractéres da string,
-    * em seguida, enumera cada um na ordem esquerda-direita -- do zero é
-    * claro; continuando, converte o caractére no digito equivalente, em
-    * seguida multiplica tal digito pela equivalente potência de 10 que o
-    * índice obtido dá, no fim apenas soma tudo. */
-   fmt.chars().filter(|c| c.is_ascii_digit())
-      .enumerate().map(|(k, d)| (k as u32, d.to_digit(10).unwrap() as i32))
-      .map(|(k, x)| x * 10_i32.pow(k)).sum::<i32>() as usize
-}
-
-pub fn varredura_com_threads_info
-  (faixa: Intervalo, qtd: usize, info: IdpTerminal) -> Primos
-{
-   // Máximo de threads que podem ser criadas utilizadas:
-   assert!(qtd < (i8::MAX as usize));
-
-   let (a, b) = (*faixa.start(), *faixa.end());
-   let mut conjunto = Primos::with_capacity(1000);
-   let mut fios = Fios::with_capacity(qtd);
-
-   /* Divindindo a tarefa total em várias threads, para máximizar o total
-    * de uso da máquina. */
-   for faixa in intervalos_de(a, b, qtd as u64).drain(..) 
-   {
-      if let Some(ref infoarc) =  info 
-      {
-         let clone = Arc::clone(&infoarc);
-         let thrd = spawn(move || {
-            let id = std::thread::current().id();
-            let id = extrai_thread_id(id);
-
-            println!("thread[{id:?}] ==> {}", id % qtd);
-            primos_faixa_com_info(faixa, clone)
-         });
-         fios.push(thrd);
-      }
-   }
-
-   // aguardando todas terminar ...
-   for f in fios.drain(..) {
-      match f.join() {
-         Ok(set) => 
-            { conjunto.extend(set); }
-         Err(_) =>
-            { panic!("não funcionou para tal 'fio'."); }
-      };
-   }
-   conjunto
-}
 
 
 #[cfg(test)]
@@ -238,6 +100,146 @@ mod tests {
    use utilitarios::tabelas::{Tabela, Coluna};
 
    type FioInfo = std::thread::JoinHandle<()>;
+
+   type DadoI = Cell<InfoDeProcessamento>;
+   type IdpArc = Arc<Mutex<DadoI>>;
+   type IdpTerminal = Option<IdpArc>;
+
+   use crate::motor::{BUFFER_INFO, CICLO_DE_MEDIA};
+   use std::mem::{transmute};
+
+   fn calcula_percentual(x: usize, range: Intervalo) -> f64
+   {
+      let fim = *range.end() as f64;
+      let atual = x as f64;
+
+      (atual / fim) * 100.0
+   }
+
+   fn realiza_registro_do_idp(atual: usize, range: Intervalo, 
+     conjunto: &Primos, objeto: &mut InfoDeProcessamento) 
+   {
+   /* Registra, ou também faz um breve processamento, dos itens na estrutura 
+    * que registra metadados do algoritmo de processamento deste primos. */
+      let N: usize = CICLO_DE_MEDIA;
+
+      if objeto.cursor >= BUFFER_INFO
+      {
+         // Realiza copia dos valores finais, no começo das arrays.
+         for k in 0..N {
+            let i = BUFFER_INFO - N + k;
+
+            objeto.total_primos[k] = objeto.total_primos[i];
+            objeto.tempo[k] = objeto.tempo[i];
+         }
+         objeto.cursor = N;
+      }
+      let valor = extrai_thread_id(current().id());
+      let indice = valor % 4;
+      objeto.percentual[indice] = calcula_percentual(atual, range);
+      
+      objeto.total_primos[objeto.cursor] = conjunto.len();
+      objeto.tempo[objeto.cursor] = objeto.relogio.elapsed();
+
+      // Move cursor de inserção.
+      objeto.cursor += 1; 
+   }
+
+   use std::thread::{ThreadId, current};
+   pub fn extrai_thread_id(thrd: ThreadId) -> usize
+   {
+      let fmt = format!("{:?}", thrd);
+
+      /* Pipeline segue o seguinte: primeiro extrai todos caractéres da string,
+       * em seguida, enumera cada um na ordem esquerda-direita -- do zero é
+       * claro; continuando, converte o caractére no digito equivalente, em
+       * seguida multiplica tal digito pela equivalente potência de 10 que o
+       * índice obtido dá, no fim apenas soma tudo. */
+      fmt.chars().filter(|c| c.is_ascii_digit())
+         .enumerate().map(|(k, d)| (k as u32, d.to_digit(10).unwrap() as i32))
+         .map(|(k, x)| x * 10_i32.pow(k)).sum::<i32>() as usize
+   }
+
+   pub fn varredura_com_threads_info
+     (faixa: Intervalo, qtd: usize, info: IdpTerminal) -> Primos
+   {
+      // Máximo de threads que podem ser criadas utilizadas:
+      assert!(qtd < (i8::MAX as usize));
+
+      let (a, b) = (*faixa.start(), *faixa.end());
+      let mut conjunto = Primos::with_capacity(1000);
+      let mut fios = Fios::with_capacity(qtd);
+
+      /* Divindindo a tarefa total em várias threads, para máximizar o total
+       * de uso da máquina. */
+      for faixa in intervalos_de(a, b, qtd as u64).drain(..) 
+      {
+         if let Some(ref infoarc) =  info 
+         {
+            let clone = Arc::clone(&infoarc);
+            let thrd = spawn(move || {
+               let id = std::thread::current().id();
+               let id = extrai_thread_id(id);
+
+               println!("thread[{id:?}] ==> {}", id % qtd);
+               primos_faixa_com_info(faixa, clone)
+            });
+            fios.push(thrd);
+         }
+      }
+
+      // aguardando todas terminar ...
+      for f in fios.drain(..) {
+         match f.join() {
+            Ok(set) => 
+               { conjunto.extend(set); }
+            Err(_) =>
+               { panic!("não funcionou para tal 'fio'."); }
+         };
+      }
+      conjunto
+   }
+   fn coleta_informacao_de_idp(atual: u64, intervalo: Intervalo, set: &Primos, 
+     info: &IdpArc, cronometro: &mut Instant)
+   {
+   /* Dado um tempo correto, desembrulha tal estrutura dos smart-pointers, 
+    * então chama a função especifica que processa os dados da estrutura
+    * interna IDP. O tempo de contagem é resetado para próxima marcação. */
+      if cronometro.elapsed() > InfoDeProcessamento::LIMITE 
+      {
+         let mutex = info.deref();  // O mesmo que *info.
+         if let Ok(mut handle) = mutex.lock() {
+            let dt = handle.get_mut();
+
+            realiza_registro_do_idp
+               (atual.try_into().unwrap(), intervalo, set, dt); 
+         }
+         // Reseta a contagem ...
+         *cronometro = Instant::now();
+      }
+   }
+
+   fn primos_faixa_com_info(faixa: Intervalo, info: IdpArc) -> Primos {
+   /* Computa todos números nesta 'faixa', se ele é primo ou não. Caso seja
+    * um, então será colocado no 'conjunto' com todos primos neste intervalo,
+    * este que no fim será retornado. */
+      let (a, b) = (*faixa.start(), *faixa.end());
+      let mut conjunto = Primos::new();
+      // Tempo necessário para realizar novo registro.
+      let mut cronometro = Instant::now();
+
+      for numero in a..=b {
+         if e_primoI(numero) 
+         { 
+            // Adiciona o número se ele provar ser um primo.
+            conjunto.insert(numero); 
+            // Começando a registrar dados, apenas quando achar um primo novo.
+            coleta_informacao_de_idp
+              (numero, a..=b, &conjunto, &info, &mut cronometro);
+         }
+      }
+      conjunto
+   }
 
    #[test]
    fn IntervalosDe() {

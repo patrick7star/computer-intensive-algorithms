@@ -13,8 +13,8 @@ use std::process::{Child};
 use std::io::{Error};
 
 // Funções e estruturas externas:
-use utilitarios::barra_de_progresso::ProgressoPercentual;
-use utilitarios::barra_de_progresso::ProgressoTemporal;
+use utilitarios::progresso::ProgressoPercentual;
+use utilitarios::progresso::ProgressoTemporal;
 
 // Abreviados para algumas estrutura de dados definidas:
 pub type PP = ProgressoPercentual;

@@ -18,9 +18,10 @@
 
 // Biblioteca externa:
 extern crate utilitarios;
+
 use utilitarios::{
-   tabelas::{Coluna, Tabela}, lanca_prompt, 
-   legivel::{valor_legivel, tempo}
+   tabelas::{Coluna, Tabela}, terminal::lanca_prompt, 
+   legivel::{valor_legivel, tempo_legivel as tempo}
 };
 // Biblioteca do Rust:
 use std::fs::read_to_string;
@@ -42,7 +43,7 @@ pub fn menu(argumento:Argumentos, pula_confirmacao:bool)
 {
    match argumento {
       Argumentos::Ajuda => {
-         let caminho = dbg!(computa_caminho("data/ajuda.txt"));
+         let caminho = dbg!(computa_caminho("../data/ajuda.txt"));
          let conteudo = read_to_string(caminho);
          println!("{}", conteudo.unwrap()); 
 
