@@ -47,6 +47,7 @@ fn intervalos_de(mut i: u64, f: u64, qtd: u64) -> Intervalos {
  * e 'nt' é a quantia de threads utilizadas, mais de quartoze, o efeito é 
  * basicamente o mesmo ou menor, então modere.
  */
+#[allow(unused)]
 pub fn varredura_com_threads (i: Intervalo, nt: usize) -> Primos 
 {
    // Máximo de threads que podem ser criadas utilizadas:

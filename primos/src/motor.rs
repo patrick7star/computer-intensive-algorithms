@@ -4,15 +4,15 @@
  * informação sobre determinado estado de processamento.
  */
 
-// Bibliotecas externas:
-use utilitarios::{progresso::{ProgressoComando}, legivel::{valor_legivel}};
-// Biblioteca padrão do Rust.
-use std::time::{Instant, Duration};
-
 // Extensão do módulo:
 mod constantes;
 mod tredi;
 mod algoritmo;
+
+// Bibliotecas externas:
+use utilitarios::{progresso::{ProgressoComando}, legivel::{valor_legivel}};
+// Biblioteca padrão do Rust.
+use std::time::{Instant, Duration};
 // Subindo todas features dos submódulos para cá.
 use tredi::{varre};
 // pub use paraleliza::*;
