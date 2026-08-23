@@ -5,7 +5,7 @@
 
 
 // Biblioteca padrão do Rust:
-use std::io::{Write, Read, Error};
+use std::io::{self, Write, Read, Error};
 use std::collections::HashMap;
 use std::fs::{OpenOptions, File};
 use std::path::{Path};
@@ -15,12 +15,14 @@ mod gerenciamento_bd;
 mod deletador;
 mod grande_inversao;
 mod ultima_insercao;
+
 pub use gerenciamento_bd::*;
 pub use ultima_insercao::{ultima_insercao_feita};
 // Usada apenas aqui, à acima exporta.
 use ultima_insercao::{atualiza_indice_de_insercao};
 pub use grande_inversao::*;
 pub use deletador::*;
+use crate::caminho::{computa_caminho};
 
 /// Caminho e nome do BD:
 const DIR:&str = concat!(
@@ -37,6 +39,31 @@ type Busca = (Primos, u64, u64, u64);
 /* Não se repete com frequência, porém deixa o código bem limpo(legível). */
 type BancoDeDados = Result<BD, Error>;
 
+
+pub fn salva_ultimo_numero_processado(numero: u64) 
+  -> io::Result<()>
+{
+// Salva o último número processado de forma permanente para próxima 
+// execução do programa.
+   let data = numero.to_le_bytes();
+   let caminho = computa_caminho("data/onde-parou.dat")?;
+   let mut stream = OpenOptions::new().write(true).open(caminho)?;
+
+   stream.write(&data[..])?;
+   Ok(())
+}
+
+pub fn carrega_ultimo_numero_processado() -> io::Result<u64>
+{
+// Carrega o último número processado na execução anterior.
+   const N: usize = size_of::<u64>();
+   let caminho = computa_caminho("data/onde-parou.dat")?;
+   let mut stream = OpenOptions::new().read(true).open(caminho)?;
+   let mut buffer: [u8; N] = [0; N];
+
+   stream.read(&mut buffer[..])?;
+   Ok(u64::from_le_bytes(buffer))
+}
 
 /// Registra os `Dados` no disco.
 pub fn salva_no_bd(dados:Busca) {
@@ -224,12 +251,13 @@ pub fn deserializa_uma_busca(file:&mut File) -> Option<Busca> {
 
 #[cfg(test)]
 mod tests {
+   extern crate utilitarios;
+
    use super::*;
    use std::fs::{remove_file};
    use std::path::Path;
    use std::process::Command;
-   extern crate utilitarios;
-   use utilitarios::barra_de_progresso::{ProgressoPercentual};
+   use utilitarios::progresso::{ProgressoPercentual};
    
    fn zerando_bd() {
       match remove_file(Path::new(NOME_BD)) {

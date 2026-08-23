@@ -189,7 +189,7 @@ fn atual_byte_order() -> ByteOrdem {
 #[allow(non_snake_case)]
 mod tests {
    use super::*;
-   use crate::banco_de_dados::ultima_insercao_feita;
+   use crate::banco::ultima_insercao_feita;
 
    #[test]
    #[ignore="não é um teste, mas um utilitário escondido"]

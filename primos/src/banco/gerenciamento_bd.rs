@@ -13,7 +13,7 @@ use std::{
    env::temp_dir,
 };
 // próprio caixote.
-use crate::{computa_caminho};
+use crate::caminho::{computa_caminho_unchecked as computa_caminho};
 
 // nome do atual BD.
 const CAMINHO_BD:&str = "data/banco_de_dados.dat";
