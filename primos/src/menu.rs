@@ -20,181 +20,99 @@
 extern crate utilitarios;
 
 use utilitarios::{
-   tabelas::{Coluna, Tabela}, terminal::lanca_prompt, 
-   legivel::{valor_legivel, tempo_legivel as tempo}
+   legivel::{valor_legivel, string_to_duration}
 };
 // Biblioteca do Rust:
-use std::fs::read_to_string;
-use std::time::Duration;
-use std::process::{Command};
+use std::{
+   fs::{OpenOptions}, time::{Duration}, process::{Command}, 
+   env::{args}, io::{ErrorKind}
+};
 // Meus módulos:
-use super::banco::*;
-#[doc(inline)]
-use super::motor::{ busca_continua, busca_continua_temporizada };
-use crate::{computa_caminho, motor::{Dados, A_BUSCAR}};
-// Extensão do módulo.
-mod tipo;
-pub use tipo::*;
+use crate::{
+   caminho::{computa_caminho_unchecked as computa_caminho}, 
+   motor::{Dados, busca_continua_por_demanda, busca_continua_temporizada}, 
+   banco::{salva_ultimo_numero_processado, carrega_ultimo_numero_processado}
+};
 
-
-pub fn info_bd_binario() {
-   let primos_encontrados = coleta_todos_primos().unwrap();
-   let qtd_primos:u64 = primos_encontrados.len() as u64;
-   println!(
-      "
-      \rquantidade de primos:\t{}
-      \rúltima verificação:\t{}
-      ", qtd_primos,
-      ultimo_numero_computado().unwrap() 
-   );
-
-   // primeiros primos. 
-   let inicio = Coluna::nova(
-      "inicio",
-      primos_encontrados[0..30]
-      .to_vec()
-   );
-   // primos do centro da distribuição encontrada.
-   let meio = (qtd_primos / 2) as usize;
-   let centro = Coluna::nova(
-      "meio",
-      primos_encontrados[meio-15..meio+15]
-      .to_vec()
-   );
-   // limites:
-   let f = qtd_primos as usize;
-   // últimos primos.
-   let fim = Coluna::nova(
-      "fim",
-      primos_encontrados[f-30..f]
-      .to_vec()
-   );
-   // visualização mais estruturada.
-   println!("amostra do produzido até o momento:");
-
-   let mut tabela = Tabela::nova(true);
-   tabela.adiciona(inicio);
-   tabela.adiciona(centro);
-   tabela.adiciona(fim);
-   println!("{}", tabela);
-}
-
-/** Menu para gerenciar os argumentos passados e, baseado neles, chamar as 
- ferramentas certas na execução. */
-pub fn menu(argumento:Argumentos, pula_confirmacao:bool) 
+pub fn executa_menu_do_programa() 
 {
-   match argumento {
-      Argumentos::Ajuda => {
-         let caminho = dbg!(computa_caminho("../data/ajuda.txt"));
-         let conteudo = read_to_string(caminho);
-         println!("{}", conteudo.unwrap()); 
+   let mut iteracao = args().skip(1);
+   let opcaostr = iteracao.next();
+   let valorstr = iteracao.next();
+   let opcao = opcaostr.unwrap();
 
-      } Argumentos::Infomarcao => 
-         // mostra informações gerais do programa.
-         { info_bd_binario(); },
+   if opcao == "--quantia" && valorstr.is_some()
+   {
+      const PADRAO: u64 = 2000;
 
-      Argumentos::Procura => {
-         // varre por uma quantia de primos.
-         // obtem-se o número onde parou a última varredura.
-         let ultimo = ultimo_numero_computado().unwrap();
-         // busca a quantidade e obtem-se eles e seus metadados produzidos.
-         let dados = busca_continua(ultimo, A_BUSCAR);
-         // guarda tais dados no banco de dados.
-         salvar_varredura(dados, salva_no_bd);
-
-      } Argumentos::ProcuraTempo(t) => { 
-         // varre por primos dado um determinado tempo.
-         let t: u64 = t as u64;
-         println!("Seu tempo demandado: {}", tempo(t, false));
-         // carrega de onde parou:
-         let onde_parou = ultimo_numero_computado().unwrap();
-         // cria "intervalo" de computação.
-         let intervalo = Duration::from_secs(t);
-         // começa... e já 'captura' dados da consulta...
-         let dados = busca_continua_temporizada(onde_parou, intervalo);
-         // informação do termino.
-         envia_notificao(&dados);
-         // confirmando se deseja armazenar os dados:
-         if pula_confirmacao {
-            // salvando de forma direta.
-            salva_no_bd(dados);
-            println!("salvando... \u{2705}");
+      if let Some(string) = valorstr {
+         if let Ok(value) = u64::from_str_radix(&string, 10)
+            { execucao_por_busca_deterministica(value); }
+         else { 
+            println!(
+               "Algum problema na interpretação do número, portanto o padrão 
+               \r {PADRAO:?} foi escolhido."
+            );
+            execucao_por_busca_deterministica(PADRAO); 
          }
-         else 
-            { salvar_varredura(dados, salva_no_bd); }
-
-      } Argumentos::ProcuraQtd(q) => {
-         println!("sua quantia demandada: {} primos",q);
-         // último número verificado.
-         let unv = ultimo_numero_computado().unwrap();
-         // dados conseguidos na busca.
-         let dados = busca_continua(unv, q);
-         // guarda no banco de dados a varredura.
-         if pula_confirmacao {
-            // salva automaticamente.
-            salva_no_bd(dados);
-         }
-         else 
-            { salvar_varredura(dados, salva_no_bd); }
-
-      } Argumentos::Backup => {
-         println!(
-            concat!(
-               "copiando dados do banco de dados de",
-               "texto para o binário."
-            )
-         );
-         // antes de começar faz a cópia do antigo.
-         realiza_backup_bd(); 
       }
-   }
+   } 
+   else if opcao == "--temporizado" && valorstr.is_some()
+   {
+      const PADRAO: Duration = Duration::from_secs(30);
+
+      if let Some(string) = valorstr {
+         if let Some(value) = string_to_duration(&string)
+            { execucao_de_busca_temporizada(value); }
+         else { 
+            println!(
+               "Algum problema na interpretação do tempo, portanto o padrão 
+               \r {PADRAO:?} foi escolhido."
+            );
+            execucao_de_busca_temporizada(PADRAO); 
+         }
+      }
+   } else if opcao == "--info"
+      { mostra_estado_do_processamento_ate_o_momento(); }
 }
 
-// Entrada para confirmação, retorna verdadeiro ou falso.
-fn salvar_varredura(dados:Dados, funcao:fn(Dados)) -> bool {
-   /* Salvo, ou não... visualizando um pouco do que foi encontrado. */
-   informacao_da_varredura(&dados);
-   // String contendo dados, futuramente...
-   let confirmacao = lanca_prompt("\nArmazenar dados no BD[sim/não]");
+fn mostra_estado_do_processamento_ate_o_momento()
+{
+   let valor = carrega_ultimo_numero_processado().unwrap();
+   let valor = valor as usize;
+   let grandeza = utilitarios::legivel::valor_legivel(valor);
 
-   // obtendo confirmação via teclado.
-   if confirmacao.trim() == "sim" { 
-      // salvando no caso de "positivo".
-      print!("Gravando...");
-      funcao(dados);
-      println!("feito.\n");
-      true 
-
-   } else if confirmacao == "não" { 
-      println!("Você NÃO QUIS gravar o resultado encontrado.\n");
-      false
-
-   } else {
-      println!(
-         "\t\"{}\" Não é uma resposta válida, apenas [sim/não], e sim, têm 
-         \r\tque ser minúsculas ambas. Tente novamente!\n", 
-         confirmacao
-      );
-      // Relançar novamente a questão.
-      salvar_varredura(dados, funcao)
-   }
+   println!("O processamento até agora está em {}({}).", valor, grandeza);
 }
 
-fn informacao_da_varredura(dados:&Dados) {
-   let rotulos = [
-      "Qtd. de primos achados",
-      "Varredura de 100 feitas",
-      "Onde parou"
-   ];
 
-   println!(
-      "{}:{}\n{}: {}\n{}: {}", 
-      rotulos[0], dados.0.len(),
-      rotulos[1], dados.3,
-      rotulos[2], dados.1
-   );
+fn execucao_por_busca_deterministica(quantia: u64) 
+{
+   // busca a quantidade e obtem-se eles e seus metadados produzidos.
+   #[allow(non_snake_case)]
+   let QUANTIA_BUSCADA: u64 = quantia;
+   let ultimo = carrega_ultimo_numero_processado().unwrap_or(1);
+   let rotina = busca_continua_por_demanda;
+   let (_, ultimo, _, _) = rotina(ultimo, QUANTIA_BUSCADA);
+
+   tenta_salvar_o_numero_processado(ultimo);
 }
 
+fn execucao_de_busca_temporizada(tempo: Duration) 
+{
+   #[allow(non_snake_case)]
+   let PERIODO: Duration = tempo;
+   
+   println!("Seu tempo demandado: {:?}", PERIODO);
+
+   let parou = carrega_ultimo_numero_processado().unwrap();
+   let (_, ultimo, _, _) = busca_continua_temporizada(parou, PERIODO);
+
+   println!("O processamento parou em {}.", ultimo);
+   tenta_salvar_o_numero_processado(ultimo);
+}
+
+#[allow(unused)]
 fn envia_notificao(dados:&Dados) {
    let mensagem:String = format!(
       "Achou {} primos, e o último número verificado foi {}",
@@ -208,3 +126,49 @@ fn envia_notificao(dados:&Dados) {
    .unwrap();
 }
 
+fn tenta_salvar_o_numero_processado(numero: u64)
+{
+   match salva_ultimo_numero_processado(numero)
+   {
+      Err(lancado) => 
+      {
+         match lancado.kind() 
+         {
+            ErrorKind::NotFound => {
+               let extensao = "data/onde-parou.dat";
+               let pathname = computa_caminho(extensao);
+               let _= OpenOptions::new()
+                     .create(true)
+                     .truncate(true)
+                     .write(true)
+                     .open(pathname).unwrap();
+            }
+            _=>
+               { eprintln!("[Error]({lancado})"); }
+         }
+      } 
+      Ok(_) => { println!("Bem sucedido."); }
+   }
+}
+
+#[cfg(test)]
+mod tests {
+   extern crate libc;
+
+   #[test]
+   fn execucao_da_funcao_args_to_argv() {
+      let (lista, total) = super::args_to_argv();
+   }
+
+   #[test]
+   fn impressao_do_output_de_args_to_argv() {
+      let (lista, total) = super::args_to_argv();
+   
+      println!("\nImpressão do que foi passado:");
+
+      for k in 1..=total { unsafe { 
+         let pointer = *lista.wrapping_add(k - 1);
+         libc::puts(pointer);  
+      }}
+   }
+}
