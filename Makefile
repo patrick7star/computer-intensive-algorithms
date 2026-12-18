@@ -19,3 +19,10 @@ test-menu:
 		impressao_do_output_de_args_to_argv \
 			-- \
 				--show-output
+
+test-numeros-distintos:
+	g++ -O0 -ggdb -std=c++20 \
+		-c -o build/descoberta-de-numeros-com-algs-distintos.o \
+		descoberta-de-numeros-com-algs-distintos.cpp
+	g++ build/descoberta-de-numeros-com-algs-distintos.o \
+		-o bin/tests/ut-problemas-de-contagem-dnad
