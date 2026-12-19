@@ -1,7 +1,7 @@
 use std::io::{Read, self};
 use std::collections::{HashSet};
 use std::fs::{File};
-use std::path::{Path};
+use std::path::{Path, PathBuf};
 // Módulos do próprio projeto:
 use crate::decomposicao::{reparte_em_linhas, Linhas};
 use crate::progresso::{InfoProgresso};
@@ -9,6 +9,7 @@ use crate::progresso::{InfoProgresso};
 // Traz para o escopo global, assim não é preciso carregar sucessivamentes 
 // tal estrutura do arquivo.
 static mut OUTPUT: Option<HashSet<String>> = None;
+
 
 pub fn carrega_dicionario_anglofono()
   -> io::Result<&'static HashSet<String>>
@@ -22,8 +23,7 @@ pub fn carrega_dicionario_anglofono()
    if let Some(dicionario) = unsafe { &OUTPUT }
       { return Ok(&dicionario); }
 
-   const BASE: &'static str = env!("DICIONARIO_EN");
-   let caminho = Path::new(BASE).join("english3.txt");
+   let caminho = caminho_do_dicionario_em_ingles();
    let mut arquivo = File::open(&caminho)?;
    let mut info = InfoProgresso::cria();
    let ptr = &mut info as *mut InfoProgresso;
@@ -114,3 +114,23 @@ fn extrai_todas_palavras_do_dicio
    Ok(output)
 }
 
+/** Computa melhor o caminho até a melhor opção. O dicionário nativo do 
+ * sistema geralmente é o preferível. Se ele estiver ausente, computa baseado 
+ * no que foi dado por DICIONARIO_EN. Caso ele também esteja ausente, a 
+ * aplicação rapidamente interrompida. */
+fn caminho_do_dicionario_em_ingles() -> PathBuf
+{
+   const NATIVO: &'static str = "/usr/share/dict/words";
+   let alternativo = std::env::var("DICIONARIO_EN");
+   let output = Path::new(NATIVO).to_path_buf();
+   const COMPLEMENTO: &'static str = "english3.txt";
+
+   if !output.exists() && alternativo.is_ok() 
+   { 
+      let string = alternativo.unwrap();
+      let alternative = Path::new(&string);
+
+      return alternative.join(COMPLEMENTO).to_path_buf() 
+   }
+   output
+}
