@@ -20,6 +20,7 @@
 #include <cstdlib>
 #include <cassert>
 // Bibliotecas externas:
+#include "interpola.hpp"
 
 using namespace std;
 
@@ -181,8 +182,10 @@ int main(int total, char* args[], char* envs[])
          const bool PROCESSO_INFINITO = true;
 
          do {
+            auto inteirostr = idiomatico::legivel::valor(inteiro);
+
             cout << "Números com algarismos distintos até " 
-                 << inteiro << " são " << contagem << "(~"
+                 << inteirostr << " são " << contagem << "(~"
                  << setprecision(3) << info.percentual_dos_encontrados()
                  << "%)" << "." << endl;
             cout.flush();
