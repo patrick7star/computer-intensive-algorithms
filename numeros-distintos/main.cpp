@@ -103,35 +103,6 @@ class Estatistica {
    }
 };
 
-
-void a_extracao_generalista_de_algarismos(void)
-{
-   for (auto x: extrai_os_algarimos(1234))
-      cout << x << '\t';
-   cout << endl;
-   for (auto x: extrai_os_algarimos(123))
-      cout << x << '\t';
-   cout << endl;
-   for (auto x: extrai_os_algarimos(12))
-      cout << x << '\t';
-   cout << endl;
-   for (auto x: extrai_os_algarimos(1))
-      cout << x << '\t';
-   cout << endl;
-}
-
-void prototipo_da_processamento_de_variados_numeros(void)
-{
-   for (auto X: ranges::iota_view(1, 100))
-   {
-      auto algs = extrai_os_algarimos(X);
-      auto conclusao = tem_apenas_numeros_distintos(move(algs));
-      auto conclusastr = (conclusao ? "true": "false");
-
-      cout << X << '\t' << conclusastr << endl;
-   }
-}
-
 size_t carrega_ultimo_numero_lido(void)
 {
 /* Obtém, se possível, o último número que foi registrado no antigo
@@ -167,59 +138,58 @@ void conclusao_do_programa(int sinal)
    exit(EXIT_SUCCESS);
 }
 
+#if defined(NDEBUG) && defined(__linux__)
+ #include "testes.cpp"
+#else
 int main(int total, char* args[], char* envs[]) 
 {
-   #if defined(__unit_tests__) && defined(__linux__)
-      prototipo_da_processamento_de_variados_numeros();
-      a_extracao_generalista_de_algarismos();
-   #else
-      Estatistica info;
-      size_t contagem = 0;
-      size_t inteiro = carrega_ultimo_numero_lido();
-      bool processo_terminado = false;
-      jthread monitor ([&]{
-         const auto TIME = chrono::milliseconds(N / 3);
-         const bool PROCESSO_INFINITO = true;
-
-         do {
-            auto inteirostr = idiomatico::legivel::valor(inteiro);
-
-            cout << "Números com algarismos distintos até " 
-                 << inteirostr << " são " << contagem << "(~"
-                 << setprecision(3) << info.percentual_dos_encontrados()
-                 << "%)" << "." << endl;
-            cout.flush();
-            this_thread::sleep_for(TIME);
-
-         } while(PROCESSO_INFINITO);
-      });
-      jthread coletador([&]{
-         do {
-            info.coletar(inteiro, contagem); 
-            this_thread::sleep_for(chrono::milliseconds(N / 4));
-         } while(true);
-      });
-
-      cout << "Último número lido: " << inteiro << endl;
-      signal(SIGINT, conclusao_do_programa);
-      signal(SIGQUIT, conclusao_do_programa);
-      // Começando à partir do próximo.
-      inteiro++;
-      // Referência para fora desta função, assim tem o valor quando o sinal
-      // ocorrer.
-      INTEIRO = &inteiro;
+   Estatistica info;
+   size_t contagem = 0;
+   size_t inteiro = carrega_ultimo_numero_lido();
+   bool processo_terminado = false;
+   jthread monitor ([&]{
+      const auto TIME = chrono::milliseconds(N / 3);
+      const bool PROCESSO_INFINITO = true;
 
       do {
-         auto algs = extrai_os_algarimos(inteiro);
+         auto inteirostr = idiomatico::legivel::valor(inteiro);
 
-         if (tem_apenas_numeros_distintos(move(algs)))
-            contagem++;
-         // Pŕoximo número a ser analizado.
-         inteiro++;
+         cout << "Números com algarismos distintos até " 
+              << inteirostr << " são " << contagem << "(~"
+              << setprecision(3) << info.percentual_dos_encontrados()
+              << "%)" << "." << endl;
+         cout.flush();
+         this_thread::sleep_for(TIME);
 
+      } while(PROCESSO_INFINITO);
+   });
+   jthread coletador([&]{
+      do {
+         info.coletar(inteiro, contagem); 
+         this_thread::sleep_for(chrono::milliseconds(N / 4));
       } while(true);
-   #endif
+   });
+
+   cout << "Último número lido: " << inteiro << endl;
+   signal(SIGINT, conclusao_do_programa);
+   signal(SIGQUIT, conclusao_do_programa);
+   // Começando à partir do próximo.
+   inteiro++;
+   // Referência para fora desta função, assim tem o valor quando o sinal
+   // ocorrer.
+   INTEIRO = &inteiro;
+
+   do {
+      auto algs = extrai_os_algarimos(inteiro);
+
+      if (tem_apenas_numeros_distintos(move(algs)))
+         contagem++;
+      // Pŕoximo número a ser analizado.
+      inteiro++;
+
+   } while(true);
 }
+#endif
 
 static vector<int> extrai_os_algarimos(size_t input)
 {
@@ -247,7 +217,7 @@ static bool tem_apenas_numeros_distintos(vector<int>&& input)
    set<int> algarismos(input.cbegin(), input.cend()); 
 
    #ifdef NDEBUG
-   cout << "Conjunto: " << algarismos.set() 
+   cout << "Conjunto: " << algarismos.size() 
         << "\tArray: " << input.size()
         << endl;
    #endif
