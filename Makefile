@@ -21,10 +21,11 @@ test-menu:
 				--show-output
 
 test-numeros-distintos:
-	g++ -I./lib/utilitarios/include -O0 -ggdb -std=c++20 \
-		-c -o build/descoberta-de-numeros-com-algs-distintos.o \
-		descoberta-de-numeros-com-algs-distintos.cpp
-	g++ build/descoberta-de-numeros-com-algs-distintos.o \
-		-o bin/tests/ut-problemas-de-contagem-dnad \
-		lib/utilitarios/build/interpola.o \
+	g++ -I./lib/utilitarios/include -DNDEBUG -O0 -ggdb -std=c++20 \
+		-c -o build/numeros-distintos-test.o \
+				numeros-distintos/main.cpp
+	g++ -I./lib/utilitarios/include \
+		-o bin/tests/ut-numeros-distintos \
+			build/numeros-distintos-test.o \
+			lib/utilitarios/build/interpola.o \
 		-L lib/utilitarios/bin/static -lvisualiza -lbasico
