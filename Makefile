@@ -29,3 +29,22 @@ test-numeros-distintos:
 			build/numeros-distintos-test.o \
 			lib/utilitarios/build/interpola.o \
 		-L lib/utilitarios/bin/static -lvisualiza -lbasico
+
+obj-mural:
+	gcc -DNDEBUG -O0 -I tampador-estocastico/ -I./lib/utilitarios/include \
+		 -c -o build/mural.o tampador-estocastico/mural.c
+obj-peca:
+	gcc -DNDEBUG -O0 -I tampador-estocastico/ -I./lib/utilitarios/include \
+		 -c -o build/peca.o tampador-estocastico/peca.c
+
+obj-computa:
+	gcc -DNDEBUG -O0 -I tampador-estocastico/ -I./lib/utilitarios/include \
+		 -c -o build/computa.o tampador-estocastico/computa.c
+
+test-tampador-estocastico: obj-peca obj-mural obj-computa
+	gcc -DNDEBUG -I./lib/utilitarios/include -I./tampador-estocastico \
+		 -o bin/tests/ut-tampador-estocastico tampador-estocastico/main.c \
+		 build/mural.o build/peca.o build/computa.o \
+	-L lib/utilitarios/bin/static \
+		-lcomputa -lcolecoes -lcurses -lm -lpthread
+
