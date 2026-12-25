@@ -14,9 +14,9 @@
  bool  mural_add      (Mural self, Peca);
  void  mural_drop     (Mural self);
 
- Peca peca_new(int, Ponto);
- void peca_draw(Peca self, WINDOW*);
- Peca* peca_box(Peca self);
- void peca_drop(Peca* self);
+ Peca    peca_new    (int, Ponto);
+ void    peca_draw   (Peca self, WINDOW*);
+ Peca*   peca_box    (Peca self);
+ void    peca_drop   (Peca* self);
 
 #endif
