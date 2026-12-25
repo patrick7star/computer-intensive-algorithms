@@ -32,55 +32,30 @@
 // Demais módulos do projeto:
 #include "modelos.h"
 #include "computa.h"
+#include "tela.h"
 
-static void inicia_paleta_de_cores(void);
-static void configuracao_da_janela(void);
 
 int main(int qtd, char* args[], char* env[]) 
 {
-   WINDOW* janela = initscr();
-   Mural area = mural_new(janela);
+   Tela tela = tela_new();
+   Mural area = mural_new(tela_ref(tela));
    pthread_t filler;
 
-   configuracao_da_janela();
-   inicia_paleta_de_cores();
    pthread_create(&filler, NULL, preenche_todas_lacunas, &area);
 
    for (auto i = 0; i < 5; i++)
    {
       mural_render(area);
-      napms(700);
+      tela_render(tela);
    }
 
    pthread_join(filler, NULL);
-   endwin();
    mural_drop(area);
+   tela_drop(tela);
 
-   #ifdef NDEBUG
+   #ifndef NDEBUG
    puts("Compilou com total sucesso.");
    #endif
 
    return EXIT_SUCCESS;
-}
-
-static void configuracao_da_janela(void)
-{
-   start_color();
-   use_default_colors();
-   noecho();
-   nocbreak();
-   curs_set(0);
-}
-
-static void inicia_paleta_de_cores(void)
-{
-   // Inicialização das paletas de cores.
-   init_pair(99, COLOR_WHITE, COLOR_WHITE);
-   init_pair(98, COLOR_MAGENTA, COLOR_MAGENTA);
-   init_pair(97, COLOR_YELLOW, COLOR_YELLOW);
-   init_pair(96, COLOR_BLUE, COLOR_BLUE);
-   init_pair(95, COLOR_CYAN, COLOR_CYAN);
-   init_pair(94, COLOR_RED, COLOR_RED);
-   init_pair(93, COLOR_GREEN, COLOR_GREEN);
-   init_pair(92, COLOR_BLACK, COLOR_BLACK);
 }
