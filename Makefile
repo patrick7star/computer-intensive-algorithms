@@ -60,8 +60,10 @@ test-te-tela: obj-peca obj-mural obj-computa obj-tela
 
 test-te-mural: obj-tela obj-computa obj-mural obj-peca
 	gcc -D__unit_tests__ -O0 -ggdb -I./lib/utilitarios/include \
+		$(shell pkg-config --cflags ncurses) \
 		-o bin/tests/ut-tampador-estocastico-mural \
 			tampador-estocastico/mural.c build/computa.o build/tela.obj \
 			build/peca.o \
 		-L./lib/utilitarios/bin/static \
-			-lcomputa -lcolecoes -lbasico -lm -lcurses 
+			-lcomputa -lcolecoes -lbasico -lm \
+			$(shell pkg-config --libs ncurses)

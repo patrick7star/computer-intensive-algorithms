@@ -3,13 +3,27 @@
 #include <stdlib.h>
 
 
+static void desenha_delimitacao(WINDOW* j, Ponto a, Ponto b)
+{
+   const int PALETA = COLOR_PAIRS - 1;
+   const char CHAR = '+';
+   int Lh = b.x - a.x, Lv = b.y - a.y;
+
+   init_pair(PALETA, COLOR_WHITE, -1);
+   attron(COLOR_PAIR(PALETA) | A_NORMAL);
+   mvwhline(j, a.y - 1, a.x - 1, CHAR, Lh + 2);
+   mvwhline(j, b.y + 1, a.x - 1, CHAR, Lh + 2);
+   mvwvline(j, a.y - 1, a.x - 1, CHAR, Lv + 3);
+   mvwvline(j, a.y - 1, b.x + 1, CHAR, Lv + 3);
+   attroff(COLOR_PAIR(PALETA) | A_NORMAL);
+}
+
 Mural mural_new(WINDOW* In)
 {
 // O novo Mural segue a janela instanciada do ncurses, no caso sua dimensão.
    Mural self;
    int Lh, Lv;
    Ponto a, b;
-   const char CHAR = '+';
    const int MARGEM = 5;
 
    Lh = getmaxx(In) - 2 * MARGEM;
@@ -23,11 +37,7 @@ Mural mural_new(WINDOW* In)
 
    // Mostrando a delimitação das lacunas. Os complementos ao comprimento são
    // para ajustar a linha de divisão, já que o cálculo não foi bem feito.
-   mvhline(a.y - 1, a.x - 1, CHAR, Lh + 2);
-   mvhline(b.y + 1, a.x - 1, CHAR, Lh + 2);
-   mvvline(a.y - 1, a.x - 1, CHAR, Lv + 3);
-   mvvline(a.y - 1, b.x + 1, CHAR, Lv + 3);
-   
+   desenha_delimitacao(self.tela, a, b);
    return self;
 }
 
