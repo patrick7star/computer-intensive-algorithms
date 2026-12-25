@@ -36,15 +36,32 @@ obj-mural:
 obj-peca:
 	gcc -DNDEBUG -O0 -I tampador-estocastico/ -I./lib/utilitarios/include \
 		 -c -o build/peca.o tampador-estocastico/peca.c
-
 obj-computa:
-	gcc -DNDEBUG -O0 -I tampador-estocastico/ -I./lib/utilitarios/include \
+	gcc -DNDEBUG -ggdb -O0 -I tampador-estocastico/ -I./lib/utilitarios/include \
 		 -c -o build/computa.o tampador-estocastico/computa.c
+obj-tela:
+	gcc -c -O0 -ggdb -I tampador-estocastico/ -I./lib/utilitarios/include \
+		 -o build/tela.obj tampador-estocastico/tela.c
 
-test-tampador-estocastico: obj-peca obj-mural obj-computa
+test-tampador-estocastico: obj-peca obj-mural obj-computa obj-tela
 	gcc -DNDEBUG -I./lib/utilitarios/include -I./tampador-estocastico \
 		 -o bin/tests/ut-tampador-estocastico tampador-estocastico/main.c \
-		 build/mural.o build/peca.o build/computa.o \
+		 build/mural.o build/peca.o build/computa.o build/tela.obj \
 	-L lib/utilitarios/bin/static \
 		-lcomputa -lcolecoes -lcurses -lm -lpthread
 
+test-te-tela: obj-peca obj-mural obj-computa obj-tela
+	gcc -D__unit_tests__ -O0 -ggdb -I./lib/utilitarios/include \
+		-o bin/tests/ut-tampador-estocastico-tela \
+			tampador-estocastico/tela.c build/computa.o build/mural.o \
+			build/peca.o \
+		-L./lib/utilitarios/bin/static \
+			-lcomputa -lcolecoes -lcurses -lm -lbasico
+
+test-te-mural: obj-tela obj-computa obj-mural obj-peca
+	gcc -D__unit_tests__ -O0 -ggdb -I./lib/utilitarios/include \
+		-o bin/tests/ut-tampador-estocastico-mural \
+			tampador-estocastico/mural.c build/computa.o build/tela.obj \
+			build/peca.o \
+		-L./lib/utilitarios/bin/static \
+			-lcomputa -lcolecoes -lbasico -lm -lcurses 
