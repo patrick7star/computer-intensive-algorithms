@@ -1,9 +1,11 @@
 #include "computa.h"
-#include "aleatorio.h"
 // Bibliotecas do Linux(API glibc):
 #include <time.h>
+// Bibliotecas externas:
+#include <ncurses.h>
+#include "aleatorio.h"
+#include "tela.h"
 
-static uint16_t sorteia_uma_cor(void);
 #ifdef NDEBUG
 static void tirador_de_potencia(void);
 #endif
@@ -30,7 +32,7 @@ Peca sorteia_uma_nova(Mural obj)
    b = obj.limites[1];
    result = ponto_aleatorio(a, b);
 
-   return peca_new(sorteia_uma_cor(), result);
+   return peca_new(sorteia_paleta_de_cor(), result);
 }
 
 void* preenche_todas_lacunas(void* args)
@@ -90,10 +92,6 @@ bool totalmente_preenchido(Mural self)
    // considerado completamente preenchido.
    return true;
 }
-
-
-static uint16_t sorteia_uma_cor(void)
-   { return inteiro_positivo(92, 99); }
 
 #ifdef NDEBUG
 static void tirador_de_potencia(void)
