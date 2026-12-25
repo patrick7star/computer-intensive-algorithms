@@ -7,28 +7,27 @@ Mural mural_new(WINDOW* In)
 {
 // O novo Mural segue a janela instanciada do ncurses, no caso sua dimensão.
    Mural self;
-   uint16_t X, Y;
+   int Lh, Lv;
    Ponto a, b;
    const char CHAR = '+';
+   const int MARGEM = 5;
 
-   X = getmaxx(In) - 4;
-   Y = getmaxy(In) - 4;
-   a = cria_ponto(3, 3);
-   b = cria_ponto(Y, X);
+   Lh = getmaxx(In) - 2 * MARGEM;
+   Lv = getmaxy(In) - 2 * MARGEM;
+   a = cria_ponto(MARGEM, MARGEM);
+   b = cria_ponto(Lv + a.y, Lh+ a.x);
    self.lista = cria_al();
    self.limites[0] = a;
    self.limites[1] = b;
    self.tela = In;
 
-   // Mostrando a delimitação das lacunas.
-   mvhline(a.y - 1, a.x, CHAR, b.x - a.x + 1);
-   mvhline(b.y + 1, a.x, CHAR, b.x - a.x + 1);
-   mvvline(a.y - 1, a.x - 1, CHAR, b.y - a.y + 3);
-   mvvline(a.y - 1, b.x + 1, CHAR, b.y - a.y + 3);
+   // Mostrando a delimitação das lacunas. Os complementos ao comprimento são
+   // para ajustar a linha de divisão, já que o cálculo não foi bem feito.
+   mvhline(a.y - 1, a.x - 1, CHAR, Lh + 2);
+   mvhline(b.y + 1, a.x - 1, CHAR, Lh + 2);
+   mvvline(a.y - 1, a.x - 1, CHAR, Lv + 3);
+   mvvline(a.y - 1, b.x + 1, CHAR, Lv + 3);
    
-   // Aproveita, e desenha a borda da tela.
-   box(self.tela, 0, 0);
-
    return self;
 }
 
@@ -106,3 +105,87 @@ void mural_drop(Mural self)
    destroi_al(self.lista); 
 }
 
+
+#ifdef __unit_tests__
+#include "computa.h"
+#include "tela.h"
+#include <string.h>
+#include "teste.h"
+
+TESTE mostrando_palavras_na_tela(void);
+TESTE todas_cores_alternadamente(void);
+
+int main(int qtd, char* args[], char* env[]) 
+{
+   executa_testes_b(
+      true, 2,
+         Unit(mostrando_palavras_na_tela, false),
+         Unit(todas_cores_alternadamente, true)
+         );
+   return EXIT_SUCCESS;
+}
+
+TESTE todas_cores_alternadamente(void)
+{
+   Tela obj = tela_new();
+   Mural wall = mural_new(tela_ref(obj));
+   Ponto posicao, inicio, final; 
+   int cor = 92;
+   Peca atual;
+   const int QTD = 45;
+   
+   inicio = wall.limites[0];
+   posicao = inicio;
+   final = wall.limites[1];
+   tela_set_framerate(obj, 50);
+
+   do {
+      atual = peca_new(cor, posicao);
+      peca_draw(atual, tela_ref(obj));
+
+      if (cor < 92) {
+         cor = 92; continue;
+      } else
+         cor = (cor + 1) % 130;
+
+      if (posicao.x < final.x)
+         posicao.x++;
+      else {
+         posicao.y += 1;
+         posicao.x = inicio.x;
+      }
+      tela_render(obj);
+   } while(!point_eq(posicao, final));
+   tela_drop(obj);
+
+   point_debug(posicao);
+   point_debug(final);
+   printf("Número de Cores: %d\n", COLORS);
+}
+
+TESTE mostrando_palavras_na_tela(void)
+{
+   Tela instancia = tela_new();
+   char buffer[0xff];
+   Ponto dimensao; 
+   int n, x, y, X, Y, t;
+   const int QTD = 45;
+   
+   for (n = 1; n < QTD; n++)
+   {
+      dimensao = tela_dimensao(instancia);
+      y = dimensao.y;
+      x = dimensao.x;
+      sprintf(buffer, "%3d x %3d", x, y);
+      t = strlen(buffer);
+      Y = y / 2;
+      X = (x - t) / 2;
+
+      wclear(tela_ref(instancia));
+      mvaddstr(Y, X, buffer);
+      tela_render(instancia);
+   }
+   tela_drop(instancia);
+}
+
+#endif
