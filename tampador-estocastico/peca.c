@@ -8,7 +8,6 @@
 #include "computa.h"
 
 
-
 Peca peca_new(int cor, Ponto posicao)
    { return (Peca){cor, posicao}; }
 
