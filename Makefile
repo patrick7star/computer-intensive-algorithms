@@ -1,8 +1,15 @@
-debug:
-	cargo rustc -q --manifest-path primos/Cargo.toml \
-		-- -L./lib -g \
-			--extern libc=./lib/liblibc.rlib \
-			--extern utilitarios=./lib/libutilitarios.rlib
+debug-primos:
+	cargo rustc --verbose --manifest-path primos/Cargo.toml \
+		--target-dir=./build/primos \
+		-- -g --emit=metadata,obj \
+			--extern "utilitarios=$(PWD)/lib/libutils.rlib"
+
+release-primos:
+	cargo rustc --manifest-path primos/Cargo.toml \
+		--target-dir=./build/primos \
+		-- --emit=asm,llvm-bc,dep-info,link,llvm-ir,metadata,mir,obj \
+			--extern "utilitarios=$(PWD)/lib/libutils.rlib"
+	ln build/primos/debug/primos bin/
 
 check-primos:
 	RUSTFLAGS="--extern utilitarios=lib/libutilitarios.rlib \
@@ -11,6 +18,13 @@ check-primos:
 
 test-caminho:
 	rustc -g --test -o bin/test/ut-caminho ./primos/src/caminho.rs
+
+debug-buscador-de-textos:
+	cargo rustc -q --manifest-path buscador-de-textos/Cargo.toml \
+		--target-dir=./build/buscador-de-textos \
+		-- -g --emit=metadata,obj
+	ln ./build/buscador-de-textos/debug/buscador-de-textos bin/
+
 
 test-menu:
 	RUSTFLAGS="--extern utilitarios=lib/libutilitarios.rlib \
